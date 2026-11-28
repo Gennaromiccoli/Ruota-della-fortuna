@@ -168,7 +168,8 @@ body.celebrate .bulb{animation-duration:.5s}
 .mode-toggle button{border:none;background:transparent;color:var(--muted);padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px}
 .mode-toggle button.on{background:var(--gold);color:#1a1200}
 .wheel-box{position:relative;width:100%;max-width:420px;aspect-ratio:1;border-radius:50%;box-shadow:0 0 70px rgba(90,160,255,.35)}
-#wheelRot{position:absolute;inset:0;will-change:transform}
+#wheelRot{position:absolute;inset:0;will-change:transform;pointer-events:none}
+.mode-toggle,.wheel-close,#spinBtn,#manualGrid{position:relative;z-index:3}
 #wheelRot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
 .wb{fill:#a8841e;animation:wb 1s steps(1) infinite}
 .wb.o{animation-delay:.5s}
@@ -350,6 +351,22 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 .answer-msg.ok{color:#7dffb0}
 .answer-msg.ko{color:#ff9a9d}
 
+/* ---------- lettere a destra, ruota a comparsa ---------- */
+.stage{grid-template-columns:minmax(0,1fr) minmax(220px,25vw)}
+.letters-panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+#openWheel{font-family:var(--display);font-size:clamp(18px,1.8vw,24px);letter-spacing:1.5px;padding:14px 10px;width:100%}
+.letters-panel #keyboard{margin-top:0}
+.letters-panel .key{width:clamp(36px,3.3vw,52px);height:clamp(42px,3.9vw,60px);font-size:clamp(18px,1.9vw,28px)}
+body:not(.remote) .wheel-panel{position:fixed;inset:0;z-index:46;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;
+  background:radial-gradient(circle at 50% 45%, rgba(20,49,143,.75), rgba(2,6,25,.92) 70%);backdrop-filter:blur(5px);border:none;border-radius:0;box-shadow:none}
+body.wheel-open:not(.remote) .wheel-panel{display:flex;animation:wheelIn .35s ease-out}
+@keyframes wheelIn{from{opacity:0;transform:scale(.92)}}
+body:not(.remote) .wheel-box{width:min(66vh,88vw);max-width:none}
+body:not(.remote) #manualGrid{max-width:min(560px,92vw)}
+.wheel-close{position:absolute;top:max(16px,env(safe-area-inset-top,0px));right:16px}
+body.remote .wheel-close,body.remote #openWheel,body.tvmode #openWheel,body.tvmode .wheel-close{display:none!important}
+body.remote .letters-panel{order:1;position:static}
+
 /* ---------- pausa ---------- */
 .pause-ov{position:fixed;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,25,.78);backdrop-filter:blur(6px)}
 .pause-box{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
@@ -402,11 +419,16 @@ body.tvmode .pause-box .btn{display:none}
         </div>
         <div id="answerMsg" class="answer-msg" aria-live="polite"></div>
       </div>
-      <div id="keyboard"></div>
     </div>
   </main>
 
-  <aside class="panel wheel-panel">
+  <aside class="panel letters-panel">
+    <button class="btn" id="openWheel" type="button">🎡 GIRA LA RUOTA</button>
+    <div id="keyboard"></div>
+  </aside>
+
+  <aside class="panel wheel-panel" id="wheelPanel">
+    <button class="hbtn wheel-close" id="wheelClose" type="button">✕ Chiudi</button>
     <div class="mode-toggle" role="tablist">
       <button id="modeDigital">🎡 Ruota digitale</button>
       <button id="modeManual">✋ Ruota manuale</button>
@@ -1710,12 +1732,18 @@ function rotateWheelTo(index, turns, ms, edge){
 }
 
 const canSpinPhase = () => S && ['turn','bonusSpin','speedSpin'].includes(S.phase);
+/* La ruota sta in una finestra: si apre per girare e si richiude da sola dopo il risultato */
+let wheelBusy = false, wheelCloseT = null;
+function openWheel(){ if (IS_REMOTE) return; clearTimeout(wheelCloseT); document.body.classList.add('wheel-open'); }
+function closeWheel(){ clearTimeout(wheelCloseT); document.body.classList.remove('wheel-open'); }
+function closeWheelSoon(ms){ wheelBusy = true; clearTimeout(wheelCloseT); wheelCloseT = setTimeout(() => { wheelBusy = false; closeWheel(); render(); }, ms); }
 /* power 0–1: quanto forte è stata "lanciata" la ruota (trascinando il pulsante); senza, un valore casuale */
 async function spinDigital(arg){
   if (busy || !S || !canSpinPhase() || (!remaining('c').length && S.phase !== 'speedSpin')) return;
   Sound.ensure();
   const power = arg && typeof arg.power === 'number' && isFinite(arg.power) ? Math.max(.1, Math.min(1, arg.power)) : .35 + Math.random() * .5;
   const edge = Math.random() < .3;
+  openWheel(); wheelBusy = true;
   busy = true; render();
   const segs = activeSegments();
   const index = Math.floor(Math.random() * segs.length);
@@ -1726,6 +1754,7 @@ async function spinDigital(arg){
   busy = false;
   snapshot();
   applySegment(segs[index]);
+  closeWheelSoon(1800);
 }
 function chooseManual(key){
   if (busy || !S || !canSpinPhase()) return;
@@ -1737,9 +1766,11 @@ function chooseManual(key){
   const idxs = segs.map((s,i)=>i).filter(i => isMoney ? segs[i].v === key : segs[i].t === key);
   if (!idxs.length) return;
   const index = idxs[Math.floor(Math.random()*idxs.length)];
+  openWheel(); wheelBusy = true;
   rotateWheelTo(index, 1, 900);
   snapshot();
   applySegment(segs[index]);
+  closeWheelSoon(1600);
 }
 
 /* ================= Tabellone ================= */
@@ -1900,6 +1931,9 @@ function render(){
   if (segTxt !== lastSegShown){ wr.textContent = segTxt; lastSegShown = segTxt; wr.classList.remove('pop'); void wr.offsetWidth; if (segTxt) wr.classList.add('pop'); }
 
   renderAnswerBox();
+  $('openWheel').hidden = !(canSpinPhase() && !busy && !IS_REMOTE && !remoteConnected());
+  $('openWheel').disabled = !!(S.grid && !remaining('c').length && S.phase !== 'speedSpin');
+  if (document.body.classList.contains('wheel-open') && !wheelBusy && !canSpinPhase()) closeWheel();
   // la finestra di fine manche non resta aperta quando il gioco è andato avanti (o è stata chiusa dal telefono)
   if ($('endModal').classList.contains('open') && (!END_PHASES.includes(S.phase) || (!IS_REMOTE && S.endHiddenKey === endKey()))) $('endModal').classList.remove('open');
   renderActions(); renderKeyboard(); renderWheelControls(); updateBoard();
@@ -2857,6 +2891,8 @@ $('joinBtn').onclick = () => {
 };
 $('numManches').addEventListener('input', () => renderMancheTable(readMancheTable()));
 $('lobbyLocal').onclick = () => openSetup();
+$('openWheel').onclick = () => openWheel();
+$('wheelClose').onclick = () => { if (!wheelBusy) closeWheel(); };
 $('answerCheck').onclick = () => checkAnswer();
 // Invio passa alla parola successiva; sull'ultima verifica la soluzione
 $('answerWords').addEventListener('keydown', e => {
@@ -2939,6 +2975,7 @@ $('finalStart').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('wheel-open') && !wheelBusy){ closeWheel(); return; }
   if (['MediaPlayPause','MediaPause','MediaPlay','Pause'].includes(e.key) && S && !IS_PLAYER){ e.preventDefault(); act('togglePause'); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !anyModalOpen()){ e.preventDefault(); act('undo'); return; }
   if (anyModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
