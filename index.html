@@ -788,7 +788,8 @@ function pickSamples(n, oneCat){
 
 /* Impagina la frase nelle 4 righe del tabellone (12/14/14/12). Restituisce 56 celle o null. */
 function layoutPhrase(text){
-  const words = text.trim().toUpperCase().replace(/\s+/g,' ').split(' ').filter(Boolean);
+  // dopo l'apostrofo una casella vuota: "L'ERBA" diventa "L' ERBA" e le parole restano separate
+  const words = text.trim().toUpperCase().replace(/[’']\s*/g, "' ").replace(/\s+/g,' ').split(' ').filter(Boolean);
   if (!words.length) return null;
   const configs = [[1],[1,2],[0,1,2],[1,2,3],[0,1,2,3]];
   for (const rows of configs){
