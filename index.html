@@ -339,7 +339,12 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 /* ---------- verifica della soluzione senza telecomando ---------- */
 .answer-box{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(255,211,77,.55)}
 .answer-box label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
-.answer-box input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:var(--text);font-size:18px;font-family:inherit}
+.answer-words{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.answer-words .aw-fixed{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--gold);padding:6px 4px}
+.answer-words input{font-family:var(--display);font-size:20px;letter-spacing:2px;text-transform:uppercase;width:auto;min-width:3.2em;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:var(--text)}
+.answer-words input:focus{outline:2px solid var(--gold)}
+.answer-words input::placeholder{color:rgba(255,255,255,.35);letter-spacing:3px}
+.answer-box input.unused{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:var(--text);font-size:18px;font-family:inherit}
 .answer-box input:focus{outline:2px solid var(--gold)}
 .answer-msg{margin-top:8px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:1.2em}
 .answer-msg.ok{color:#7dffb0}
@@ -390,10 +395,10 @@ body.tvmode .pause-box .btn{display:none}
       <div class="msgrow"><div id="msg" aria-live="polite"></div><div id="timer" class="timer" hidden title="Tempo rimasto"></div></div>
       <div id="actions"></div>
       <div id="answerBox" class="answer-box" hidden>
-        <label for="answerInput">Scrivi la soluzione detta dal concorrente: la controllo io senza mostrarla</label>
-        <div class="row">
-          <input type="text" id="answerInput" autocomplete="off" spellcheck="false" placeholder="es. chi dorme non piglia pesci">
-          <button class="btn green" id="answerCheck" type="button">Verifica</button>
+        <label>Scrivi le parole mancanti: il tabellone dice se la soluzione è giusta</label>
+        <div id="answerWords" class="answer-words"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn green" id="answerCheck" type="button">Verifica la soluzione</button>
         </div>
         <div id="answerMsg" class="answer-msg" aria-live="polite"></div>
       </div>
@@ -1173,7 +1178,7 @@ function buyVowel(){
 function solveAttempt(){
   if (busy || (S.phase !== 'turn' && S.phase !== 'express')) return;
   S.phase = 'solve';
-  S.msg = `${nm(cur())} prova a risolvere… La risposta è giusta?`;
+  S.msg = localJudge() ? `${nm(cur())} prova a risolvere: scrivi le parole mancanti qui sotto.` : `${nm(cur())} prova a risolvere… La risposta è giusta?`;
   render();
 }
 function cancelPhase(){
@@ -1948,11 +1953,11 @@ function renderActions(){
       a.push(btn('vowel', `Compra vocale (${euro(cost())})`, 'blue', p.round < cost() || !remaining('v').length),
              btn('solve', 'Risolvi', 'green'), btn('skip', 'Passa turno', 'ghost'), btn('speedStart', '⏩ Giro finale', 'ghost')); break;
     case 'speedTurn': a.push(btn('skip', 'Passa turno', 'ghost')); break;
-    case 'speedSolve': a.push(btn('right', '✓ Esatta', 'green'), btn('speedWrong', '✗ Sbagliata', 'red')); break;
+    case 'speedSolve': if (!localJudge()) a.push(btn('right', '✓ Esatta', 'green'), btn('speedWrong', '✗ Sbagliata', 'red')); break;
     case 'consonant': case 'bonusPick': case 'bonusSpin':
       a.push(btn('skip', 'Passa turno', 'ghost')); break;
     case 'vowel': a.push(btn('cancel', 'Annulla acquisto', 'ghost')); break;
-    case 'solve': a.push(btn('right', '✓ Soluzione esatta', 'green'), btn('wrong', '✗ Sbagliata', 'red'), btn('cancel', 'Indietro', 'ghost')); break;
+    case 'solve': if (!localJudge()) a.push(btn('right', '✓ Soluzione esatta', 'green'), btn('wrong', '✗ Sbagliata', 'red')); a.push(btn('cancel', 'Indietro', 'ghost')); break;
     case 'jollyAsk': a.push(btn('jollyYes', '🃏 Usa il Jolly', 'purple'), btn('jollyNo', 'Non usarlo', 'ghost')); break;
     case 'mysteryAsk': a.push(btn('mysteryReveal', '❓ Scopri il Mistero', 'purple'), btn('mysteryKeep', 'Tieni i soldi', 'ghost')); break;
     case 'expressAsk': a.push(btn('expressGo', '⚡ Sali sull\'Express', 'green'), btn('expressNo', 'Continua normale', 'ghost')); break;
@@ -1960,13 +1965,13 @@ function renderActions(){
     case 'lampo':
       S.players.forEach((q,i) => { if (isActive(i) && !S.lampo.out.includes(i)) a.push(`<button class="btn buzz" style="--pc:${q.color}" data-act="buzz" data-arg="${i}" ${busy ? 'disabled' : ''}>🔔 ${esc(q.name)}</button>`); });
       a.push(btn('lampoEnd', 'Nessuno indovina', 'ghost')); break;
-    case 'lampoBuzz': a.push(btn('lampoRight', '✓ Esatta', 'green'), btn('lampoWrong', '✗ Sbagliata', 'red')); break;
+    case 'lampoBuzz': if (!localJudge()) a.push(btn('lampoRight', '✓ Esatta', 'green'), btn('lampoWrong', '✗ Sbagliata', 'red')); break;
     case 'mancheEnd': case 'gameOver': case 'finalDone':
       a.push(btn('showEnd', ph === 'mancheEnd' ? 'Continua ▶' : 'Classifica finale')); break;
     case 'phrase': if (!remoteConnected()) a.push(btn('openPhrase', 'Inserisci la frase')); break;
     case 'finalPhrase': if (!remoteConnected()) a.push(btn('openFinalPhrase', 'Prepara le buste')); break;
     case 'finalIntro': { const k = S.final.results.findIndex(r => r === null); a.push(btn('finalNext', k < 0 ? 'Risultato finale' : `✉ Apri la busta ${k+1}`, 'green')); break; }
-    case 'finalSolve': a.push(btn('finalRight', '✓ Esatta', 'green'), btn('finalStop', '✋ STOP · passa', 'red')); break;
+    case 'finalSolve': if (!localJudge()) a.push(btn('finalRight', '✓ Esatta', 'green')); a.push(btn('finalStop', '✋ STOP · passa', 'red')); break;
     case 'finalChoose': earnedEnv().filter(k => !S.final.opened.includes(k)).forEach(k => a.push(btn('openEnv', `✉ Apri la busta ${k+1}`, 'green', false, k))); break;
     case 'finalKeep': { const k = S.final.opened[S.final.opened.length - 1]; a.push(btn('keepEnv', `✓ Tiene ${euro(S.final.prizes[k])}`, 'green'), btn('changeEnv', '↺ Cambia busta', 'ghost')); break; }
   }
@@ -2026,19 +2031,50 @@ function renderWheelControls(){
     : 'Gira la ruota vera e tocca lo spicchio uscito. Jolly, Mistero ed Express compaiono qui quando sono attivi.';
 }
 
-/* ---------- Verifica della soluzione (quando nessuno vede la frase) ---------- */
+/* ---------- Verifica della soluzione (quando nessuno vede la frase) ----------
+   Senza telefono il giudizio non è a voce: si scrivono le parole ancora coperte
+   e il tabellone dice se la soluzione è giusta o sbagliata. */
 const ANSWER_ACTS = {solve:['right','wrong'], speedSolve:['right','speedWrong'], lampoBuzz:['lampoRight','lampoWrong'], finalSolve:['finalRight','finalStop']};
-let answerKey = null;
+const localJudge = () => !IS_REMOTE && !remoteConnected();
+let answerKey = null, answerTimer = null;
+/* Le parole della frase così come sono sul tabellone (l'apostrofo chiude la parola) */
+function boardTokens(){
+  const out = [];
+  if (!S || !S.grid) return out;
+  for (let r = 0; r < 4; r++){
+    let cells = [];
+    for (let c = 0; c <= 14; c++){
+      const i = r*14 + c, ch = c < 14 ? S.grid[i] : null;
+      if (ch){ cells.push(i); continue; }
+      if (cells.length){
+        const text = cells.map(j => S.grid[j]).join('');
+        const letters = cells.filter(j => isLetter(S.grid[j]));
+        out.push({text, letters: letters.length, shown: letters.every(j => tileShown(j)),
+          pattern: cells.map(j => !isLetter(S.grid[j]) ? S.grid[j] : tileShown(j) ? norm(S.grid[j]) : '_').join('')});
+      }
+      cells = [];
+    }
+  }
+  return out;
+}
 function renderAnswerBox(){
   const box = $('answerBox');
-  const on = !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && !IS_REMOTE && !remoteConnected() && !!S.phrase;
+  const on = !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && localJudge() && !!S.phrase;
   if (!on){ box.hidden = true; answerKey = null; return; }
-  const k = `${S.phase}|${S.manche}|${S.current}|${S.final ? S.final.idx : ''}|${S.phrase}`;
+  const toks = boardTokens();
+  const k = `${S.phase}|${S.manche}|${S.current}|${S.final ? S.final.idx : ''}|${S.phrase}|${toks.map(t => t.shown ? 1 : 0).join('')}`;
   if (k !== answerKey){
+    const fresh = !answerKey || answerKey.split('|').slice(0, 5).join('|') !== k.split('|').slice(0, 5).join('|');
+    const old = {};
+    if (!fresh) $('answerWords').querySelectorAll('input').forEach(i => old[i.dataset.t] = i.value);
     answerKey = k;
-    $('answerInput').value = ''; $('answerMsg').textContent = ''; $('answerMsg').className = 'answer-msg';
-    box.hidden = false;
-    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) setTimeout(() => $('answerInput').focus({preventScroll: true}), 50);
+    $('answerWords').innerHTML = toks.map((t, n) => t.shown
+      ? `<span class="aw-fixed">${esc(t.text.toUpperCase())}</span>`
+      : `<input type="text" data-t="${n}" size="${Math.max(3, t.text.length)}" maxlength="${t.text.length + 4}" placeholder="${esc(t.pattern)}" autocomplete="off" spellcheck="false" aria-label="Parola ${n + 1}, ${t.letters} lettere" value="${esc(old[n] || '')}">`).join('');
+    if (fresh){ $('answerMsg').textContent = ''; $('answerMsg').className = 'answer-msg'; }
+    const first = $('answerWords').querySelector('input');
+    if (fresh && first && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) setTimeout(() => first.focus({preventScroll: true}), 50);
+    if (!first && fresh) $('answerMsg').textContent = 'Tutte le parole sono già scoperte: premi Verifica.';
   }
   box.hidden = false;
 }
@@ -2051,21 +2087,27 @@ function editDistance(a, b){
   return d[a.length][b.length];
 }
 function checkAnswer(){
-  if (!S || !ANSWER_ACTS[S.phase] || busy) return;
-  const said = onlyLetters($('answerInput').value), right = onlyLetters(S.phrase);
-  if (!said) return;
+  if (!S || !ANSWER_ACTS[S.phase] || busy || answerTimer) return;
+  const inputs = [...$('answerWords').querySelectorAll('input')];
+  const empty = inputs.find(i => !onlyLetters(i.value));
+  const msg = $('answerMsg');
+  if (empty){ msg.className = 'answer-msg ko'; msg.textContent = 'Completa tutte le parole mancanti.'; empty.focus(); return; }
+  const toks = boardTokens();
+  const said = onlyLetters(toks.map((t, n) => t.shown ? t.text : (inputs.find(i => +i.dataset.t === n) || {}).value || '').join(' '));
+  const right = onlyLetters(S.phrase);
   const [ok, ko] = ANSWER_ACTS[S.phase];
   const dist = editDistance(said, right);
-  const tol = Math.max(1, Math.floor(right.length / 12));   // tollera piccoli errori di battitura
-  const msg = $('answerMsg');
+  const tol = Math.max(1, Math.floor(right.length / 12));   // tollera un piccolo errore di battitura
   if (dist <= tol){
     msg.className = 'answer-msg ok';
     msg.textContent = dist === 0 ? '✓ Esatta!' : '✓ Esatta (con un piccolo errore di battitura)';
     act(ok);
   } else {
     msg.className = 'answer-msg ko';
-    msg.innerHTML = `✗ Non corrisponde alla frase. <button class="btn red" data-act="${ko}" type="button">${ko === 'finalStop' ? 'Stop · busta persa' : 'Sbagliata'}</button><button class="btn ghost" data-act="${ok}" type="button">Accetta lo stesso</button>`;
+    msg.textContent = ko === 'finalStop' ? '✗ Sbagliata: la busta è persa.' : '✗ Sbagliata! Il turno passa.';
     Sound.buzz();
+    inputs.forEach(i => i.disabled = true);
+    answerTimer = setTimeout(() => { answerTimer = null; if (S && ANSWER_ACTS[S.phase]) act(ko); }, 1400);
   }
 }
 
@@ -2816,7 +2858,14 @@ $('joinBtn').onclick = () => {
 $('numManches').addEventListener('input', () => renderMancheTable(readMancheTable()));
 $('lobbyLocal').onclick = () => openSetup();
 $('answerCheck').onclick = () => checkAnswer();
-$('answerInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); checkAnswer(); } });
+// Invio passa alla parola successiva; sull'ultima verifica la soluzione
+$('answerWords').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const inputs = [...$('answerWords').querySelectorAll('input')];
+  const next = inputs.find((i, n) => n > inputs.indexOf(e.target) && !i.value.trim());
+  if (next) next.focus(); else checkAnswer();
+});
 $('genreChips').addEventListener('change', saveGenreChips);
 $('genresAll').onclick = () => { $('genreChips').querySelectorAll('input').forEach(i => i.checked = true); saveGenreChips(); };
 $('genresNone').onclick = () => { $('genreChips').querySelectorAll('input').forEach(i => i.checked = false); saveGenreChips(); };

@@ -65,7 +65,7 @@ Il vincitore affronta tre frasi con un tema comune e un solo cronometro (60 seco
 
 "Stop" passa alla busta successiva. Ogni frase risolta **conquista** una busta (gli importi restano nascosti). Alla fine il concorrente sceglie quale busta conquistata aprire, vede l'importo e decide se **tenerla** o **cambiarla** con un'altra conquistata; l'ultima rimasta va tenuta. Si vince **una sola busta**; al termine si scoprono tutti gli importi.
 
-**Verifica della soluzione senza telefono**: quando un concorrente prova a risolvere, sotto i pulsanti compare un campo dove il conduttore scrive la risposta detta. Il tabellone la confronta con la frase senza mostrarla: ignora maiuscole, accenti, spazi e apostrofi e tollera un piccolo errore di battitura. Se è giusta la segna da solo; se non corrisponde chiede conferma ("Sbagliata" o "Accetta lo stesso"). Con il telefono come telecomando non serve, perché il conduttore vede la soluzione sul telefono.
+**Verifica della soluzione senza telefono**: quando un concorrente prova a risolvere si scrivono le **parole mancanti** (quelle già tutte scoperte compaiono già scritte). Il tabellone le confronta con la frase senza mostrarla, ignorando maiuscole, accenti e apostrofi e tollerando un piccolo errore di battitura, e decide da solo: se è giusta assegna la manche, se è sbagliata passa il turno (nel gioco finale la busta è persa). Senza telefono non ci sono pulsanti per giudicare a voce. Con il telefono come telecomando il conduttore vede la soluzione e giudica dai pulsanti.
 
 **⏸ Pausa** (anche col tasto Play/Pausa del telecomando della TV) ferma cronometri e lettere automatiche e blocca i comandi finché non si riprende.
 
