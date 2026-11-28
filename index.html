@@ -336,6 +336,15 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 #spinBtn,.wheel-box{touch-action:none}
 .phone-dot{font-size:12px;margin-left:4px}
 
+/* ---------- verifica della soluzione senza telecomando ---------- */
+.answer-box{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(255,211,77,.55)}
+.answer-box label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.answer-box input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:var(--text);font-size:18px;font-family:inherit}
+.answer-box input:focus{outline:2px solid var(--gold)}
+.answer-msg{margin-top:8px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:1.2em}
+.answer-msg.ok{color:#7dffb0}
+.answer-msg.ko{color:#ff9a9d}
+
 /* ---------- pausa ---------- */
 .pause-ov{position:fixed;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,25,.78);backdrop-filter:blur(6px)}
 .pause-box{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
@@ -380,6 +389,14 @@ body.tvmode .pause-box .btn{display:none}
     <div class="panel" style="margin-top:14px">
       <div class="msgrow"><div id="msg" aria-live="polite"></div><div id="timer" class="timer" hidden title="Tempo rimasto"></div></div>
       <div id="actions"></div>
+      <div id="answerBox" class="answer-box" hidden>
+        <label for="answerInput">Scrivi la soluzione detta dal concorrente: la controllo io senza mostrarla</label>
+        <div class="row">
+          <input type="text" id="answerInput" autocomplete="off" spellcheck="false" placeholder="es. chi dorme non piglia pesci">
+          <button class="btn green" id="answerCheck" type="button">Verifica</button>
+        </div>
+        <div id="answerMsg" class="answer-msg" aria-live="polite"></div>
+      </div>
       <div id="keyboard"></div>
     </div>
   </main>
@@ -1863,6 +1880,7 @@ function render(){
   const segTxt = S.lastSeg ? `↓ ${S.lastSeg}` : '';
   if (segTxt !== lastSegShown){ wr.textContent = segTxt; lastSegShown = segTxt; wr.classList.remove('pop'); void wr.offsetWidth; if (segTxt) wr.classList.add('pop'); }
 
+  renderAnswerBox();
   // la finestra di fine manche non resta aperta quando il gioco è andato avanti (o è stata chiusa dal telefono)
   if ($('endModal').classList.contains('open') && (!END_PHASES.includes(S.phase) || (!IS_REMOTE && S.endHiddenKey === endKey()))) $('endModal').classList.remove('open');
   renderActions(); renderKeyboard(); renderWheelControls(); updateBoard();
@@ -1992,6 +2010,49 @@ function renderWheelControls(){
   $('wheelHint').textContent = lampo ? 'Manche lampo: la ruota non si usa.' : S && S.phase === 'speedSpin' ? 'Giro finale: un solo giro, il valore vale per tutti.' : mode === 'digital'
     ? 'Tocca il pulsante, oppure trascinalo: più forte lo lanci, più giri fa la ruota.'
     : 'Gira la ruota vera e tocca lo spicchio uscito. Jolly, Mistero ed Express compaiono qui quando sono attivi.';
+}
+
+/* ---------- Verifica della soluzione (quando nessuno vede la frase) ---------- */
+const ANSWER_ACTS = {solve:['right','wrong'], speedSolve:['right','speedWrong'], lampoBuzz:['lampoRight','lampoWrong'], finalSolve:['finalRight','finalStop']};
+let answerKey = null;
+function renderAnswerBox(){
+  const box = $('answerBox');
+  const on = !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && !IS_REMOTE && !remoteConnected() && !!S.phrase;
+  if (!on){ box.hidden = true; answerKey = null; return; }
+  const k = `${S.phase}|${S.manche}|${S.current}|${S.final ? S.final.idx : ''}|${S.phrase}`;
+  if (k !== answerKey){
+    answerKey = k;
+    $('answerInput').value = ''; $('answerMsg').textContent = ''; $('answerMsg').className = 'answer-msg';
+    box.hidden = false;
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) setTimeout(() => $('answerInput').focus({preventScroll: true}), 50);
+  }
+  box.hidden = false;
+}
+const onlyLetters = t => norm(String(t || '')).replace(/[^A-Z]/g, '');
+function editDistance(a, b){
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function checkAnswer(){
+  if (!S || !ANSWER_ACTS[S.phase] || busy) return;
+  const said = onlyLetters($('answerInput').value), right = onlyLetters(S.phrase);
+  if (!said) return;
+  const [ok, ko] = ANSWER_ACTS[S.phase];
+  const dist = editDistance(said, right);
+  const tol = Math.max(1, Math.floor(right.length / 12));   // tollera piccoli errori di battitura
+  const msg = $('answerMsg');
+  if (dist <= tol){
+    msg.className = 'answer-msg ok';
+    msg.textContent = dist === 0 ? '✓ Esatta!' : '✓ Esatta (con un piccolo errore di battitura)';
+    act(ok);
+  } else {
+    msg.className = 'answer-msg ko';
+    msg.innerHTML = `✗ Non corrisponde alla frase. <button class="btn red" data-act="${ko}" type="button">${ko === 'finalStop' ? 'Stop · busta persa' : 'Sbagliata'}</button><button class="btn ghost" data-act="${ok}" type="button">Accetta lo stesso</button>`;
+    Sound.buzz();
+  }
 }
 
 /* ================= Modali ================= */
@@ -2740,6 +2801,8 @@ $('joinBtn').onclick = () => {
 };
 $('numManches').addEventListener('input', () => renderMancheTable(readMancheTable()));
 $('lobbyLocal').onclick = () => openSetup();
+$('answerCheck').onclick = () => checkAnswer();
+$('answerInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); checkAnswer(); } });
 $('genreChips').addEventListener('change', saveGenreChips);
 $('genresAll').onclick = () => { $('genreChips').querySelectorAll('input').forEach(i => i.checked = true); saveGenreChips(); };
 $('genresNone').onclick = () => { $('genreChips').querySelectorAll('input').forEach(i => i.checked = false); saveGenreChips(); };
