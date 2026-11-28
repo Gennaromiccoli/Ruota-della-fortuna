@@ -535,7 +535,7 @@ body.tvmode .pause-box .btn{display:none}
     </details>
     <details id="scriptBox">
       <summary>📝 Frasi della serata (preparate prima)</summary>
-      <p class="hint" style="text-align:left;margin:8px 0">Una riga per manche, nel formato <b>Titolo | Frase</b>. La riga 1 va alla manche 1, la 2 alla manche 2, le righe in più servono per lo spareggio. Le manche senza riga si scrivono al momento. Il testo resta nascosto: 👁 per vederlo.</p>
+      <p class="hint" style="text-align:left;margin:8px 0">Una riga per manche, nel formato <b>Titolo | Frase</b>: il titolo è l'indizio che compare sopra il tabellone. La riga 1 va alla manche 1, la 2 alla manche 2, le righe in più servono per lo spareggio. Le manche senza riga si scrivono al momento. Il testo resta nascosto: 👁 per vederlo.</p>
       <div class="row" style="justify-content:space-between;flex-wrap:wrap">
         <button class="btn ghost" id="scriptFill" type="button">🎲 Riempi con frasi a sorpresa</button>
         <button class="xbtn" data-eye-area="scriptText" type="button" title="Mostra / nascondi">👁</button>
@@ -546,7 +546,7 @@ body.tvmode .pause-box .btn{display:none}
         <button class="btn ghost" id="genresNone" type="button" style="padding:6px 10px;font-size:13px">Nessuno</button></span>
       </div>
       <div id="genreChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
-      <textarea id="scriptText" class="secret" rows="6" spellcheck="false" placeholder="Proverbio | Chi va piano va sano e va lontano" style="margin-top:8px"></textarea>
+      <textarea id="scriptText" class="secret" rows="6" spellcheck="false" placeholder="Chi poltrisce resta a mani vuote | Chi dorme non piglia pesci" style="margin-top:8px"></textarea>
       <div class="row" style="justify-content:space-between;margin-top:8px">
         <label for="finalScriptText" style="margin:0">Gioco finale: prima riga il tema, poi le 3 frasi</label>
         <button class="xbtn" data-eye-area="finalScriptText" type="button" title="Mostra / nascondi">👁</button>
@@ -567,8 +567,8 @@ body.tvmode .pause-box .btn{display:none}
   <div class="modal">
     <h2 id="phraseTitle">Manche 1</h2>
     <p class="hint" style="text-align:left;margin:0">Il conduttore scrive titolo e frase. La frase resta nascosta finché non premi 👁.</p>
-    <label for="catInput">Titolo (categoria)</label>
-    <input type="text" id="catInput" placeholder="es. Proverbio" autocomplete="off">
+    <label for="catInput">Titolo (un indizio sulla risposta)</label>
+    <input type="text" id="catInput" placeholder="es. Chi poltrisce resta a mani vuote" autocomplete="off">
     <label for="phraseInput">Frase</label>
     <div class="row">
       <input type="password" id="phraseInput" placeholder="es. Chi va piano va sano e va lontano" autocomplete="off" spellcheck="false">
@@ -732,6 +732,14 @@ const SAMPLE_FALLBACK = [
 ];
 const SAMPLE = Array.isArray(window.FRASI) && window.FRASI.length > SAMPLE_FALLBACK.length ? window.FRASI : SAMPLE_FALLBACK;
 const GENRES = [...new Set(SAMPLE.map(x => x[0]))];
+/* Ogni frase dell'archivio ha il suo indizio: è il titolo che compare sopra il tabellone */
+const hintOf = x => (x && x[2]) || (x && x[0]) || '';
+const phraseKey = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+let archiveIndex = null;
+function archiveEntry(phrase){
+  if (!archiveIndex){ archiveIndex = new Map(); SAMPLE.forEach(x => archiveIndex.set(phraseKey(x[1]), x)); }
+  return archiveIndex.get(phraseKey(phrase)) || null;
+}
 
 /* ================= Utilità ================= */
 const $ = id => document.getElementById(id);
@@ -941,8 +949,10 @@ function mancheLabel(sp){
 function startManche(category, phrase){
   closeModals();
   snapshot();
-  S.category = category.trim();
   S.phrase = phrase.trim();
+  const ae = archiveEntry(S.phrase);
+  S.category = category.trim() || (ae ? hintOf(ae) : '');
+  S.genre = ae ? ae[0] : '';
   S.grid = layoutPhrase(S.phrase);
   S.used = []; S.extra = [];
   S.players.forEach(p => p.round = 0);
@@ -1434,7 +1444,7 @@ function applyFinalPhrases(a){
   const pool = (S.cfg.finalPrizes && S.cfg.finalPrizes.length >= 3 ? S.cfg.finalPrizes : DEFAULT_CFG.finalPrizes);
   f.prizes = shuffle(pool).slice(0, 3);
   f.idx = -1; f.results = [null,null,null]; f.timeLeft = S.cfg.finalSeconds * 1000;
-  S.phase = 'finalIntro'; S.category = f.theme; S.grid = null; S.phrase = '';
+  S.phase = 'finalIntro'; S.category = f.theme; S.genre = ''; S.grid = null; S.phrase = '';
   f.opened = []; f.kept = null;
   S.msg = `Tema: <b>${esc(f.theme || 'libero')}</b>. Tre buste, <b>${S.cfg.finalSeconds} secondi</b> in tutto. Ogni frase risolta conquista una busta: alla fine ne aprirai una sola.`;
   buildBoard(true); save(); render();
@@ -1447,7 +1457,9 @@ function finalNext(){
   const f = S.final;
   f.idx = k; f.picks = [];
   S.phrase = f.phrases[k]; S.grid = layoutPhrase(S.phrase); S.used = []; S.extra = [];
-  S.category = f.theme;
+  const ae = archiveEntry(S.phrase);
+  S.category = (ae && ae[2]) || f.theme;
+  S.genre = '';
   buildBoard(true);
   setFx('busta', `BUSTA ${k+1}`, BUSTE[k].name); Sound.whoosh();
   let anim = null;
@@ -1864,7 +1876,8 @@ function render(){
 
   renderPlayers();
 
-  const catHtml = S.category ? `<small>${S.final ? 'TEMA' : 'TITOLO'}</small>${esc(S.category)}` : '&nbsp;';
+  const catLabel = S.final ? (S.final.theme && S.category !== S.final.theme ? `TEMA · ${S.final.theme}` : 'TEMA') : (S.genre || 'TITOLO');
+  const catHtml = S.category ? `<small>${esc(catLabel)}</small>${esc(S.category)}` : '&nbsp;';
   const cat = $('category');
   if (catHtml !== lastCat){ cat.innerHTML = catHtml; lastCat = catHtml; cat.classList.remove('pop'); void cat.offsetWidth; if (S.category) cat.classList.add('pop'); }
 
@@ -2747,7 +2760,7 @@ function renderSolution(){
     if (!isLetter(ch)) return ch === ' ' ? ' ' : `<b>${esc(ch)}</b>`;
     return S.used.includes(norm(ch)) ? `<b>${esc(ch)}</b>` : `<i>${esc(ch)}</i>`;
   }).join('');
-  box.innerHTML = `<div class="sol-cat">${esc(S.category || 'Senza titolo')}${S.final ? ` · busta ${S.final.idx + 1}` : ''}</div><div class="sol-text">${chars}</div><div class="muted" style="font-size:12px">In chiaro le lettere già chiamate, in grigio le altre.</div>`;
+  box.innerHTML = `<div class="sol-cat">${S.genre ? esc(S.genre) + ' · ' : ''}${esc(S.category || 'Senza titolo')}${S.final ? ` · busta ${S.final.idx + 1}` : ''}</div><div class="sol-text">${chars}</div><div class="muted" style="font-size:12px">In chiaro le lettere già chiamate, in grigio le altre.</div>`;
 }
 
 /* ================= Eventi ================= */
@@ -2813,7 +2826,7 @@ $('joinPlayerBtn').onclick = () => {
 };
 $('scriptFill').onclick = () => {
   const n = Math.max(1, Math.min(30, Math.round(+$('numManches').value || 1)));
-  $('scriptText').value = pickSamples(n).map(x => `${x[0]} | ${x[1]}`).join('\n');
+  $('scriptText').value = pickSamples(n).map(x => `${hintOf(x)} | ${x[1]}`).join('\n');
   if ($('finalOn').checked){ const f = pickSamples(3, true); $('finalScriptText').value = [f[0][0], ...f.map(x => x[1])].join('\n'); }
   $('scriptErr').textContent = '';
 };
@@ -2847,7 +2860,8 @@ $('setupStart').onclick = () => {
 
 $('phraseInput').addEventListener('input', updatePreview);
 $('randomPhrase').onclick = () => {
-  const [[c, f]] = pickSamples(1);
+  const [pick] = pickSamples(1);
+  const c = hintOf(pick), f = pick[1];
   $('catInput').value = c; $('phraseInput').value = f; updatePreview();
 };
 $('phraseStart').onclick = () => {
