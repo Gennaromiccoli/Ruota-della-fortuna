@@ -169,7 +169,7 @@ body.celebrate .bulb{animation-duration:.5s}
 .mode-toggle button.on{background:var(--gold);color:#1a1200}
 .wheel-box{position:relative;width:100%;max-width:420px;aspect-ratio:1;border-radius:50%;box-shadow:0 0 70px rgba(90,160,255,.35)}
 #wheelRot{position:absolute;inset:0;will-change:transform;pointer-events:none}
-.mode-toggle,.wheel-close,#spinBtn,#manualGrid{position:relative;z-index:3}
+.wheel-close{position:relative;z-index:3}
 #wheelRot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
 .wb{fill:#a8841e;animation:wb 1s steps(1) infinite}
 .wb.o{animation-delay:.5s}
@@ -178,7 +178,7 @@ body.celebrate .bulb{animation-duration:.5s}
   border-left:17px solid transparent;border-right:17px solid transparent;border-top:36px solid #e5484d;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
 .pointer.tick{transform:translateX(-50%) rotate(-16deg)}
 .pointer::after{content:"";position:absolute;left:-7px;top:-34px;width:14px;height:14px;border-radius:50%;background:var(--gold)}
-#wheelResult{font-family:var(--display);font-size:clamp(20px,2.4vw,32px);letter-spacing:1px;min-height:1.3em;text-align:center}
+#wheelResult{font-family:var(--display);font-size:clamp(20px,2.4vw,32px);letter-spacing:1px;height:1.6em;line-height:1.6em;text-align:center;flex:none}
 #wheelResult.pop{animation:catPop .6s cubic-bezier(.2,1.5,.4,1)}
 #spinBtn{font-size:20px;padding:14px 30px;font-family:var(--display);letter-spacing:1.5px}
 #manualGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
@@ -253,13 +253,14 @@ summary{cursor:pointer;font-weight:800}
 .code-big{font-family:var(--display);font-size:44px;letter-spacing:8px;color:var(--gold)}
 
 /* ---------- TV con telefono collegato: solo spettacolo ---------- */
-body.tvmode #actions,body.tvmode .mode-toggle,body.tvmode #spinBtn,body.tvmode #manualGrid,body.tvmode #wheelHint,body.tvmode #undoBtn,body.tvmode #newBtn{display:none!important}
+body.tvmode #actions,body.tvmode .mode-toggle,body.tvmode #manualGrid,body.tvmode #wheelHint,body.tvmode #undoBtn,body.tvmode #newBtn{display:none!important}
 body.tvmode .key{pointer-events:none;width:clamp(26px,2.6vw,38px);height:clamp(32px,3.2vw,44px);font-size:clamp(15px,1.6vw,20px)}
 body.tvmode #msg{font-size:clamp(20px,2.3vw,32px)}
 body.tvmode .pcard{cursor:default}
 body.tvmode #timer{position:fixed;right:28px;bottom:28px;width:clamp(96px,10vw,140px);height:clamp(96px,10vw,140px);font-size:clamp(44px,5vw,68px);border-width:6px;z-index:40;background:rgba(3,10,43,.85)}
 body.tvmode main{max-width:min(100%,118vh)}
-body.remote.nowheel .wheel-panel{display:none!important}
+body.remote .wheel-panel{display:none!important}
+body.remote main{order:-2}
 
 /* ---------- telefono (telecomando) ---------- */
 .solution-box{display:none}
@@ -335,7 +336,7 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 
 .modal textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:var(--text);font-size:15px;font-family:inherit;resize:vertical}
 .secret{-webkit-text-security:disc;text-security:disc}
-#spinBtn,.wheel-box{touch-action:none}
+#openWheel,.wheel-box{touch-action:none}
 .phone-dot{font-size:12px;margin-left:4px}
 
 /* ---------- verifica della soluzione senza telecomando ---------- */
@@ -364,17 +365,24 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 .letters-panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
 #openWheel{font-family:var(--display);font-size:clamp(18px,1.8vw,24px);letter-spacing:1.5px;padding:14px 10px;width:100%}
 .letters-panel #keyboard{margin-top:0}
-.letters-panel .key{width:clamp(36px,3.3vw,52px);height:clamp(42px,3.9vw,60px);font-size:clamp(18px,1.9vw,28px)}
+.letters-panel .key{width:clamp(34px,3.1vw,50px);height:clamp(38px,3.4vw,54px);font-size:clamp(17px,1.8vw,26px)}
+.letters-panel #keyboard{gap:4px}
+.letters-panel .krow{gap:5px}
 body:not(.remote) .wheel-panel{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(560px,40vw);z-index:46;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
-  padding:60px 18px 18px;overflow-y:auto;background:linear-gradient(180deg,#17368f,#0b1d5c);border:none;border-left:3px solid rgba(255,211,77,.7);border-radius:26px 0 0 26px;
+  padding:60px 18px 18px;overflow:hidden;background:linear-gradient(180deg,#17368f,#0b1d5c);border:none;border-left:3px solid rgba(255,211,77,.7);border-radius:26px 0 0 26px;
   box-shadow:-24px 0 60px rgba(0,0,0,.55);transform:translateX(105%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.9,.3,1),visibility 0s linear .45s}
 body.wheel-open:not(.remote) .wheel-panel{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.9,.3,1),visibility 0s}
 @media (max-width:700px), (orientation:portrait) and (max-width:1000px){body:not(.remote) .wheel-panel{width:100vw;border-radius:0}}
 body:not(.remote) .wheel-box{width:min(100%,64vh);max-width:none}
-body:not(.remote) #manualGrid{max-width:min(560px,92vw)}
+#modeToggle{align-self:center}
+#modeToggle button{padding:6px 12px;font-size:13px}
+.letters-panel #manualGrid{grid-template-columns:repeat(4,1fr);gap:6px}
+.letters-panel #manualGrid .seg-btn{padding:10px 2px;font-size:16px}
+.letters-panel #manualGrid .seg-btn.wide{font-size:14px}
+.letters-panel #wheelHint:empty{display:none}
 .wheel-close{position:absolute;top:max(16px,env(safe-area-inset-top,0px));right:16px}
 body.remote .wheel-close,body.remote #openWheel,body.tvmode #openWheel,body.tvmode .wheel-close{display:none!important}
-body.remote .letters-panel{order:1;position:static}
+body.remote .letters-panel{order:-1;position:static}
 
 /* pulsanti di gioco nella colonna destra */
 .letters-panel #actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
@@ -432,7 +440,13 @@ body.tvmode .pause-box .btn{display:none}
   </main>
 
   <aside class="panel letters-panel">
+    <div class="mode-toggle" id="modeToggle" role="tablist">
+      <button id="modeDigital" type="button">🎡 Automatica</button>
+      <button id="modeManual" type="button">✋ Manuale</button>
+    </div>
     <button class="btn" id="openWheel" type="button">🎡 GIRA LA RUOTA</button>
+    <div id="manualGrid"></div>
+    <div class="hint" id="wheelHint"></div>
     <div id="actions"></div>
     <div id="answerBox" class="answer-box" hidden>
         <div id="answerInfo" class="answer-info"></div>
@@ -448,18 +462,11 @@ body.tvmode .pause-box .btn{display:none}
 
   <aside class="panel wheel-panel" id="wheelPanel">
     <button class="hbtn wheel-close" id="wheelClose" type="button">✕ Chiudi</button>
-    <div class="mode-toggle" role="tablist">
-      <button id="modeDigital">🎡 Ruota digitale</button>
-      <button id="modeManual">✋ Ruota manuale</button>
-    </div>
     <div class="wheel-box">
       <div class="pointer" id="pointer"></div>
       <div id="wheelRot"></div>
     </div>
     <div id="wheelResult"></div>
-    <button class="btn" id="spinBtn">GIRA LA RUOTA</button>
-    <div id="manualGrid"></div>
-    <div class="hint" id="wheelHint"></div>
   </aside>
 </div>
 
@@ -1727,6 +1734,7 @@ function rotateWheelTo(index, turns, ms, edge){
     let delta = ((target - wheelRot) % 360 + 360) % 360;
     const newRot = wheelRot + turns*360 + delta;
     const el = $('wheelRot');
+    if (!ms){ el.style.transition = 'none'; el.style.transform = `rotate(${newRot}deg)`; wheelRot = newRot; resolve(); return; }
     el.style.transition = `transform ${ms}ms cubic-bezier(.06,.72,.08,1)`;
     el.style.transform = `rotate(${newRot}deg)`;
     let lastSeg = null, lastAng = null, lastT = 0, done = false;
@@ -1785,11 +1793,10 @@ function chooseManual(key){
   const idxs = segs.map((s,i)=>i).filter(i => isMoney ? segs[i].v === key : segs[i].t === key);
   if (!idxs.length) return;
   const index = idxs[Math.floor(Math.random()*idxs.length)];
-  openWheel(); wheelBusy = true;
-  rotateWheelTo(index, 1, 900);
+  // la ruota resta chiusa: si allinea in silenzio allo spicchio scelto
+  rotateWheelTo(index, 0, 0);
   snapshot();
   applySegment(segs[index]);
-  closeWheelSoon(1600);
 }
 
 /* ================= Tabellone ================= */
@@ -1958,8 +1965,6 @@ function render(){
   if (segTxt !== lastSegShown){ wr.textContent = segTxt; lastSegShown = segTxt; wr.classList.remove('pop'); void wr.offsetWidth; if (segTxt) wr.classList.add('pop'); }
 
   renderAnswerBox();
-  $('openWheel').hidden = !(canSpinPhase() && !busy && !IS_REMOTE && !remoteConnected());
-  $('openWheel').disabled = !!(S.grid && !remaining('c').length && S.phase !== 'speedSpin');
   if (document.body.classList.contains('wheel-open') && !wheelBusy && !canSpinPhase()) closeWheel();
   // la finestra di fine manche non resta aperta quando il gioco è andato avanti (o è stata chiusa dal telefono)
   if ($('endModal').classList.contains('open') && (!END_PHASES.includes(S.phase) || (!IS_REMOTE && S.endHiddenKey === endKey()))) $('endModal').classList.remove('open');
@@ -2074,9 +2079,11 @@ function renderWheelControls(){
   $('modeManual').classList.toggle('on', mode === 'manual');
   const canSpin = canSpinPhase() && !busy;
   const noCons = S && S.grid && !remaining('c').length;
-  $('spinBtn').hidden = mode !== 'digital';
-  $('manualGrid').hidden = mode !== 'manual';
-  $('spinBtn').disabled = !canSpin || noCons;
+  const showCtl = !!S && canSpinPhase() && !remoteConnected();
+  $('modeToggle').hidden = !showCtl;
+  $('openWheel').hidden = !(showCtl && mode === 'digital' && !busy);
+  $('openWheel').disabled = !canSpin || !!noCons;
+  $('manualGrid').hidden = !(showCtl && mode === 'manual');
   const vals = [100,150,200,250,300,350,400];
   const col = {100:C.blue,150:C.yellow,200:C.orange,250:C.orange,300:C.green,350:C.green,400:C.pink};
   const segs = activeSegments(), has = t => segs.some(s => s.t === t);
@@ -2090,9 +2097,9 @@ function renderWheelControls(){
        `<button class="seg-btn wide" data-seg="BANCAROTTA" style="background:${C.black};color:#fff" ${dis(false)}>BANCAROTTA</button>`;
   $('manualGrid').innerHTML = h;
   const lampo = S && ['lampo','lampoBuzz'].includes(S.phase);
-  $('wheelHint').textContent = lampo ? 'Manche lampo: la ruota non si usa.' : S && S.phase === 'speedSpin' ? 'Giro finale: un solo giro, il valore vale per tutti.' : mode === 'digital'
-    ? 'Tocca il pulsante, oppure trascinalo: più forte lo lanci, più giri fa la ruota.'
-    : 'Gira la ruota vera e tocca lo spicchio uscito. Jolly, Mistero ed Express compaiono qui quando sono attivi.';
+  $('wheelHint').textContent = !showCtl ? '' : S.phase === 'speedSpin' ? 'Giro finale: un solo giro, il valore vale per tutti.' : mode === 'digital'
+    ? 'Tocca il pulsante (o trascinalo per dare più forza): la ruota si apre e gira.'
+    : 'Gira la ruota vera e tocca l\'importo uscito.';
 }
 
 /* ---------- Verifica della soluzione (quando nessuno vede la frase) ----------
@@ -2915,14 +2922,14 @@ function attachSpinGesture(el, guard){
     const now = performance.now(), recent = pts.filter(q => now - q[2] < 150);
     let power;
     if (moved > 14 && recent.length > 1){ const a = recent[0], b = recent[recent.length - 1]; power = Math.max(.15, Math.min(1, Math.hypot(b[0]-a[0], b[1]-a[1]) / Math.max(16, b[2]-a[2]) / 2.2)); }
-    if (el.id === 'spinBtn' && el.disabled) return;
+    if (el.id === 'openWheel' && el.disabled) return;
     act('spin', power === undefined ? {} : {power});
   });
   el.addEventListener('pointercancel', () => { down = false; });
 }
-attachSpinGesture($('spinBtn'));
+attachSpinGesture($('openWheel'));
 attachSpinGesture(document.querySelector('.wheel-box'), () => !IS_REMOTE && !remoteConnected() && mode === 'digital' && canSpinPhase() && !busy);
-$('spinBtn').onclick = () => { if (performance.now() - lastGesture < 600) return; act('spin'); };
+$('openWheel').onclick = () => { if (performance.now() - lastGesture < 600) return; act('spin'); };
 $('modeDigital').onclick = () => { mode = 'digital'; store.set('ruota-mode', mode); render(); };
 $('modeManual').onclick = () => { mode = 'manual'; store.set('ruota-mode', mode); render(); };
 $('undoBtn').onclick = () => act('undo');
@@ -2941,7 +2948,6 @@ $('joinBtn').onclick = () => {
 };
 $('numManches').addEventListener('input', () => renderMancheTable(readMancheTable()));
 $('lobbyLocal').onclick = () => openSetup();
-$('openWheel').onclick = () => openWheel();
 $('wheelClose').onclick = () => { if (!wheelBusy) closeWheel(); };
 $('answerCheck').onclick = () => checkAnswer();
 $('answerErase').onclick = () => eraseFill();
