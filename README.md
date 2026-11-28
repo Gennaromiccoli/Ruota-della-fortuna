@@ -37,7 +37,7 @@ In Nuova partita → **📝 Frasi della serata** si possono preparare tutte le f
 ## Ruota, giro finale e atmosfera
 - **Tutto a destra, tabellone sempre in vista**: pulsanti di gioco e lettere stanno nella colonna destra; con la ruota **automatica**, **🎡 GIRA LA RUOTA** la fa scorrere dentro da destra e partire subito (trascinando il pulsante si dà più forza), poi si richiude da sola dopo il risultato; con la ruota **manuale** gli importi sono nella colonna destra e si tocca quello uscito, senza aprire nulla. Il tabellone resta sempre visibile lasciando sempre visibile il tabellone (nelle manche lampo e nel gioco finale non compare). Quando gira il conduttore dal telefono, sulla TV la ruota compare da sola.
 - **Ruota digitale**: tocca il pulsante oppure trascinalo: più forte lo lanci, più giri fa. La lancetta rimbalza sui pioli e a volte la ruota si ferma sul filo.
-- **⏩ Giro finale**: in qualsiasi manche il conduttore può avviarlo. Un solo giro di ruota, quel valore vale per tutti, vocali gratis, e chi trova una lettera ha pochi secondi (8 di default) per risolvere; poi tocca al successivo.
+- **⏩ Giro finale**: in qualsiasi manche il conduttore può avviarlo. Un solo giro di ruota, quel valore vale per tutti, vocali gratis, e chi trova una lettera ha pochi secondi (15 di default) per rispondere: il cronometro si ferma appena si inizia a scrivere la soluzione sul tabellone. Se è sbagliata tocca al successivo.
 - Sigla d'apertura, stacchetto tra le manche e rullo di tamburi durante il giro (musiche originali generate dalla pagina). Sulla TV l'audio si attiva al primo tasto premuto.
 - Tra una manche e l'altra la TV mostra la classifica con barre che crescono.
 
@@ -59,7 +59,7 @@ Ogni manche si configura a parte; il pulsante **📺 Scaletta stile TV** prepara
 - Jolly, Mistero ed Express compaiono sulla ruota digitale; con la ruota manuale hanno i loro pulsanti.
 
 ## Gioco finale delle 3 buste
-Il vincitore affronta tre frasi con un tema comune e un solo cronometro (60 secondi di default):
+Il vincitore affronta tre frasi con un tema comune e un solo cronometro (60 secondi di default, fermo mentre si scrive la soluzione):
 1. **Busta 1**: lettere regalate (R S T L N E) + 3 consonanti e 1 vocale scelte dal concorrente.
 2. **Busta 2**: si vedono la prima e l'ultima lettera di ogni parola.
 3. **Busta 3**: il concorrente chiama le lettere; ogni lettera che manca toglie **3 secondi**.

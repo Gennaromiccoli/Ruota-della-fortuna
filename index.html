@@ -569,9 +569,9 @@ body.tvmode .pause-box .btn{display:none}
         <div><label for="lampoSpeed">Lampo: secondi tra una lettera e l'altra</label><input type="number" id="lampoSpeed" min="1" max="10" step="0.5" value="2"></div>
         <div><label for="mysteryPrize">Premio del Mistero (€)</label><input type="number" id="mysteryPrize" min="0" step="500" value="10000"></div>
         <div><label for="expressValue">Valore consonante Express (€)</label><input type="number" id="expressValue" min="0" step="100" value="1000"></div>
-        <div><label for="speedSeconds">Giro finale: secondi per risolvere</label><input type="number" id="speedSeconds" min="3" max="30" value="8"></div>
+        <div><label for="speedSeconds">Giro finale: secondi per rispondere</label><input type="number" id="speedSeconds" min="5" max="60" value="15"></div>
       </div>
-      <p class="hint" style="text-align:left;margin:10px 0 0">⏩ Giro finale: in qualsiasi manche il conduttore può avviarlo. Si gira una volta sola, quel valore vale per tutti, le vocali sono gratis e chi trova una lettera ha pochi secondi per risolvere.</p>
+      <p class="hint" style="text-align:left;margin:10px 0 0">⏩ Giro finale: in qualsiasi manche il conduttore può avviarlo. Si gira una volta sola, quel valore vale per tutti, le vocali sono gratis e chi trova una lettera ha pochi secondi per rispondere (mentre si scrive la soluzione il tempo è fermo).</p>
       <label class="check"><input type="checkbox" id="keepOthers"> Chi non risolve conserva comunque i soldi della manche (di solito si perdono)</label>
       <p class="hint" style="text-align:left;margin:10px 0 0">BONUS: il concorrente chiama una consonante, poi gira la ruota; la consonante vale il valore uscito e se ne chiama un'altra allo stesso valore. In quel giro BANCAROTTA, PASSA e gli altri spicchi speciali non contano: si rigira.</p>
     </details>
@@ -930,7 +930,7 @@ const DEFAULT_SPEC = {type:'normal', mult:1, timer:0, jolly:false, mistero:false
 const DEFAULT_CFG = {manches:3, vowelCost:200, winBonus:1000, keepOthers:false, special:[],
   lampoPrize:1000, lampoSpeed:2, mysteryPrize:10000, expressValue:1000,
   finalOn:true, finalSeconds:60, finalPrizes:[5000,10000,20000,50000,100000,200000], finalLetters:'RSTLNE',
-  speedSeconds:8, script:[], finalScript:null};
+  speedSeconds:15, script:[], finalScript:null};
 function withDefaults(cfg){
   const c = Object.assign({}, DEFAULT_CFG, cfg);
   c.special = Array.from({length:c.manches}, (_,i) => Object.assign({}, DEFAULT_SPEC, (cfg.special||[])[i]));
@@ -1363,7 +1363,7 @@ function speedStart(){
   if (busy || S.phase !== 'turn' || S.final) return;
   snapshot();
   S.phase = 'speedSpin'; S.express = false; S.spin = null;
-  S.msg = `<span class="big">⏩ GIRO FINALE!</span> Si gira una volta sola: il valore vale per tutti, vocali gratis e ${S.cfg.speedSeconds} secondi per risolvere.`;
+  S.msg = `<span class="big">⏩ GIRO FINALE!</span> Si gira una volta sola: il valore vale per tutti, vocali gratis e ${S.cfg.speedSeconds} secondi per rispondere.`;
   setFx('speed', 'GIRO FINALE', 'un solo giro di ruota'); Sound.stacchetto();
   save(); render();
 }
@@ -1394,7 +1394,7 @@ async function speedLetter(L, confirmed){
   const gain = isVowel(L) ? 0 : count * S.speed.value;
   p.round += gain;
   S.phase = 'speedSolve';
-  S.msg = `${foundText(count, L)}${gain ? ` <span class="big">+${euro(gain)}</span>` : ''} ${nm(p)}, hai <b>${S.cfg.speedSeconds} secondi</b> per risolvere!`;
+  S.msg = `${foundText(count, L)}${gain ? ` <span class="big">+${euro(gain)}</span>` : ''} ${nm(p)}, hai <b>${S.cfg.speedSeconds} secondi</b> per rispondere!`;
   const anim = animateReveal([L]);
   save(); render(); anim();
 }
@@ -2108,6 +2108,8 @@ function renderWheelControls(){
 const ANSWER_ACTS = {solve:['right','wrong'], speedSolve:['right','speedWrong'], lampoBuzz:['lampoRight','lampoWrong'], finalSolve:['finalRight','finalStop']};
 const localJudge = () => !IS_REMOTE && !remoteConnected();
 let fill = {key: null, map: {}, sel: null, active: false, locked: false};
+// il concorrente ha dato la risposta e la si sta scrivendo: il cronometro si ferma
+const composing = () => !!S && ['speedSolve','finalSolve'].includes(S.phase) && localJudge() && !!fill.key && Object.keys(fill.map).length > 0;
 const answerActive = () => !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && localJudge() && !!S.phrase && !!S.grid;
 // nella busta 3 le lettere servono anche a "chiamare": lì si compila solo dopo aver toccato una casella
 const fillAuto = () => !(S.phase === 'finalSolve' && S.final && S.final.idx === 2);
@@ -2144,7 +2146,7 @@ function renderAnswerBox(){
   const hidden = hiddenTiles(), filled = hidden.filter(i => fill.map[i]).length;
   $('answerInfo').innerHTML = !fill.active
     ? 'Chiama le lettere, oppure <b>tocca una casella vuota</b> del tabellone per scrivere la soluzione.'
-    : hidden.length ? `Tocca una <b>casella vuota</b> del tabellone, poi la <b>lettera</b> qui sotto. Lettere inserite: <b>${filled} su ${hidden.length}</b>.`
+    : hidden.length ? `Tocca una <b>casella vuota</b> del tabellone, poi la <b>lettera</b> qui sotto. Lettere inserite: <b>${filled} su ${hidden.length}</b>.${composing() ? ' ⏸ Il tempo è fermo mentre scrivi.' : ['speedSolve','finalSolve'].includes(S.phase) ? ' Il tempo si ferma alla prima lettera.' : ''}`
     : 'Tutte le lettere sono già scoperte: premi Verifica.';
   $('answerCheck').disabled = !fill.active || fill.locked || filled < hidden.length;
   $('answerErase').hidden = !fill.active; $('answerErase').disabled = fill.locked || !filled;
@@ -2460,7 +2462,7 @@ function readSetup(){
     finalOn: $('finalOn').checked, finalSeconds: Math.max(10, num($('finalSeconds').value)),
     finalPrizes: $('finalPrizes').value.split(/[,;\s]+/).map(x => num(x.replace(/\./g,''))).filter(x => x > 0),
     finalLetters: norm($('finalLetters').value).replace(/[^A-Z]/g,''),
-    speedSeconds: Math.max(3, num($('speedSeconds').value) || 8),
+    speedSeconds: Math.max(5, num($('speedSeconds').value) || 15),
     script: $('scriptText').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const k = l.indexOf('|'); return k >= 0 ? {cat: l.slice(0, k).trim(), txt: l.slice(k + 1).trim()} : {cat: '', txt: l}; }),
     finalScript: (() => { const fl = $('finalScriptText').value.split('\n').map(l => l.trim()).filter(Boolean); return fl.length ? {theme: fl[0], phrases: fl.slice(1, 4)} : null; })()};
 }
@@ -2479,7 +2481,7 @@ function applySetup(cfg){
     finalOn: !!cfg.finalOn, finalSeconds: Math.min(300, Math.max(10, n(cfg.finalSeconds))),
     finalPrizes: prizes.length >= 3 ? prizes : DEFAULT_CFG.finalPrizes,
     finalLetters: norm(String(cfg.finalLetters || '')).replace(/[^A-Z]/g,''),
-    speedSeconds: Math.min(30, Math.max(3, n(cfg.speedSeconds) || 8)),
+    speedSeconds: Math.min(60, Math.max(5, n(cfg.speedSeconds) || 15)),
     script: (Array.isArray(cfg.script) ? cfg.script : []).slice(0, 40).map(e => ({cat: String(e && e.cat || '').slice(0, 60), txt: String(e && e.txt || '').slice(0, 120)})).filter(e => validPhrase(e.txt)),
     finalScript: cfg.finalScript && Array.isArray(cfg.finalScript.phrases) ? {theme: String(cfg.finalScript.theme || '').slice(0, 60), phrases: cfg.finalScript.phrases.slice(0, 3).map(x => String(x || '').slice(0, 120))} : null});
   // collega i concorrenti iscritti dal telefono (stesso nome)
@@ -3059,7 +3061,7 @@ setInterval(() => {
   const now = performance.now(), dt = Math.min(1000, now - lastTick); lastTick = now;
   if (IS_REMOTE){ showTimer(remoteTimer); return; }
   if (!S){ setTimerShown(null); return; }
-  const paused = busy || S.paused || (anyModalOpen() && !remoteConnected()) || document.hidden;
+  const paused = busy || S.paused || (anyModalOpen() && !remoteConnected()) || document.hidden || composing();
 
   // Manche lampo: una lettera alla volta
   if (S.phase === 'lampo'){
