@@ -338,8 +338,15 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 .phone-dot{font-size:12px;margin-left:4px}
 
 /* ---------- verifica della soluzione senza telecomando ---------- */
-.answer-box{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(255,211,77,.55)}
+.answer-box{margin-top:0;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(255,211,77,.55)}
 .answer-box label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.answer-info{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
+.answer-info b{color:var(--gold)}
+.tile.fillable{cursor:pointer}
+.tile.fillable:hover{box-shadow:inset 0 0 0 3px #8fc1ff,0 0 0 1px rgba(0,0,0,.2)}
+.tile.fill-sel{background:linear-gradient(180deg,#fffbe0,#ffeaa0)!important;box-shadow:0 0 0 4px var(--gold),0 0 18px rgba(255,211,77,.85)!important;animation:selPulse .7s ease-in-out infinite alternate}
+@keyframes selPulse{to{box-shadow:0 0 0 4px #fff3b0,0 0 26px rgba(255,211,77,1)}}
+.tile .fill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;color:#1f5bd6}
 .answer-words{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .answer-words .aw-fixed{font-family:var(--display);font-size:22px;letter-spacing:2px;color:var(--gold);padding:6px 4px}
 .answer-words input{font-family:var(--display);font-size:20px;letter-spacing:2px;text-transform:uppercase;width:auto;min-width:3.2em;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:var(--text)}
@@ -411,19 +418,21 @@ body.tvmode .pause-box .btn{display:none}
     <div class="panel" style="margin-top:14px">
       <div class="msgrow"><div id="msg" aria-live="polite"></div><div id="timer" class="timer" hidden title="Tempo rimasto"></div></div>
       <div id="actions"></div>
-      <div id="answerBox" class="answer-box" hidden>
-        <label>Scrivi le parole mancanti: il tabellone dice se la soluzione è giusta</label>
-        <div id="answerWords" class="answer-words"></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn green" id="answerCheck" type="button">Verifica la soluzione</button>
-        </div>
-        <div id="answerMsg" class="answer-msg" aria-live="polite"></div>
-      </div>
+
     </div>
   </main>
 
   <aside class="panel letters-panel">
     <button class="btn" id="openWheel" type="button">🎡 GIRA LA RUOTA</button>
+    <div id="answerBox" class="answer-box" hidden>
+        <div id="answerInfo" class="answer-info"></div>
+        <div class="row" style="flex-wrap:wrap;margin-top:10px">
+          <button class="btn ghost" id="answerErase" type="button">⌫ Cancella</button>
+          <button class="btn ghost" id="answerExit" type="button" hidden>↩ Torna a chiamare lettere</button>
+          <button class="btn green" id="answerCheck" type="button">Verifica la soluzione</button>
+        </div>
+        <div id="answerMsg" class="answer-msg" aria-live="polite"></div>
+      </div>
     <div id="keyboard"></div>
   </aside>
 
@@ -1200,7 +1209,7 @@ function buyVowel(){
 function solveAttempt(){
   if (busy || (S.phase !== 'turn' && S.phase !== 'express')) return;
   S.phase = 'solve';
-  S.msg = localJudge() ? `${nm(cur())} prova a risolvere: scrivi le parole mancanti qui sotto.` : `${nm(cur())} prova a risolvere… La risposta è giusta?`;
+  S.msg = localJudge() ? `${nm(cur())} prova a risolvere: completa le caselle vuote del tabellone.` : `${nm(cur())} prova a risolvere… La risposta è giusta?`;
   render();
 }
 function cancelPhase(){
@@ -2018,6 +2027,9 @@ function renderKeyboard(){
     const used = S && S.used.includes(L);
     const v = isVowel(L);
     let enabled = false;
+    if (S && answerActive() && fill.active && !fill.locked){
+      return `<button class="key ${v?'vowel':''} hot" data-letter="${L}">${L}</button>`;
+    }
     if (S && !busy){
       if (ph === 'consonant' || ph === 'bonusPick') enabled = !v;
       else if (ph === 'vowel') enabled = v;
@@ -2066,82 +2078,101 @@ function renderWheelControls(){
 }
 
 /* ---------- Verifica della soluzione (quando nessuno vede la frase) ----------
-   Senza telefono il giudizio non è a voce: si scrivono le parole ancora coperte
-   e il tabellone dice se la soluzione è giusta o sbagliata. */
+   Senza telefono il giudizio non è a voce: si completano sul tabellone le caselle
+   ancora coperte (tocco sulla casella, poi lettera a destra) e il tabellone decide. */
 const ANSWER_ACTS = {solve:['right','wrong'], speedSolve:['right','speedWrong'], lampoBuzz:['lampoRight','lampoWrong'], finalSolve:['finalRight','finalStop']};
 const localJudge = () => !IS_REMOTE && !remoteConnected();
-let answerKey = null, answerTimer = null;
-/* Le parole della frase così come sono sul tabellone (l'apostrofo chiude la parola) */
-function boardTokens(){
-  const out = [];
-  if (!S || !S.grid) return out;
-  for (let r = 0; r < 4; r++){
-    let cells = [];
-    for (let c = 0; c <= 14; c++){
-      const i = r*14 + c, ch = c < 14 ? S.grid[i] : null;
-      if (ch){ cells.push(i); continue; }
-      if (cells.length){
-        const text = cells.map(j => S.grid[j]).join('');
-        const letters = cells.filter(j => isLetter(S.grid[j]));
-        out.push({text, letters: letters.length, shown: letters.every(j => tileShown(j)),
-          pattern: cells.map(j => !isLetter(S.grid[j]) ? S.grid[j] : tileShown(j) ? norm(S.grid[j]) : '_').join('')});
-      }
-      cells = [];
-    }
-  }
-  return out;
+let fill = {key: null, map: {}, sel: null, active: false, locked: false};
+const answerActive = () => !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && localJudge() && !!S.phrase && !!S.grid;
+// nella busta 3 le lettere servono anche a "chiamare": lì si compila solo dopo aver toccato una casella
+const fillAuto = () => !(S.phase === 'finalSolve' && S.final && S.final.idx === 2);
+function nextEmpty(from){
+  const h = hiddenTiles().filter(i => !fill.map[i]);
+  return h.find(i => i > from) ?? h[0] ?? null;
+}
+function paintFill(){
+  document.querySelectorAll('#board .tile.letter').forEach(t => {
+    const i = +t.dataset.i;
+    t.classList.remove('fillable', 'fill-sel', 'filled');
+    t.querySelector('.fill')?.remove();
+    if (!fill.key || t.classList.contains('shown') || (S && S.grid && tileShown(i))) return;
+    t.classList.add('fillable');
+    if (fill.map[i]){ t.classList.add('filled'); const el = document.createElement('i'); el.className = 'fill'; el.textContent = fill.map[i]; t.appendChild(el); }
+    if (fill.active && i === fill.sel) t.classList.add('fill-sel');
+  });
 }
 function renderAnswerBox(){
   const box = $('answerBox');
-  const on = !!S && !!ANSWER_ACTS[S.phase] && !busy && !S.paused && localJudge() && !!S.phrase;
-  if (!on){ box.hidden = true; answerKey = null; return; }
-  const toks = boardTokens();
-  const k = `${S.phase}|${S.manche}|${S.current}|${S.final ? S.final.idx : ''}|${S.phrase}|${toks.map(t => t.shown ? 1 : 0).join('')}`;
-  if (k !== answerKey){
-    const fresh = !answerKey || answerKey.split('|').slice(0, 5).join('|') !== k.split('|').slice(0, 5).join('|');
-    const old = {};
-    if (!fresh) $('answerWords').querySelectorAll('input').forEach(i => old[i.dataset.t] = i.value);
-    answerKey = k;
-    $('answerWords').innerHTML = toks.map((t, n) => t.shown
-      ? `<span class="aw-fixed">${esc(t.text.toUpperCase())}</span>`
-      : `<input type="text" data-t="${n}" size="${Math.max(3, t.text.length)}" maxlength="${t.text.length + 4}" placeholder="${esc(t.pattern)}" autocomplete="off" spellcheck="false" aria-label="Parola ${n + 1}, ${t.letters} lettere" value="${esc(old[n] || '')}">`).join('');
-    if (fresh){ $('answerMsg').textContent = ''; $('answerMsg').className = 'answer-msg'; }
-    const first = $('answerWords').querySelector('input');
-    if (fresh && first && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) setTimeout(() => first.focus({preventScroll: true}), 50);
-    if (!first && fresh) $('answerMsg').textContent = 'Tutte le parole sono già scoperte: premi Verifica.';
+  if (!answerActive()){
+    box.hidden = true;
+    if (fill.key){ fill = {key: null, map: {}, sel: null, active: false, locked: false}; paintFill(); }
+    return;
   }
+  const k = `${S.phase}|${S.manche}|${S.current}|${S.final ? S.final.idx : ''}|${S.phrase}`;
+  if (k !== fill.key){
+    fill = {key: k, map: {}, sel: null, active: fillAuto(), locked: false};
+    if (fill.active) fill.sel = nextEmpty(-1);
+    $('answerMsg').textContent = ''; $('answerMsg').className = 'answer-msg';
+  }
+  Object.keys(fill.map).forEach(i => { if (tileShown(+i)) delete fill.map[i]; });
+  if (fill.sel !== null && tileShown(fill.sel)) fill.sel = nextEmpty(fill.sel);
+  const hidden = hiddenTiles(), filled = hidden.filter(i => fill.map[i]).length;
+  $('answerInfo').innerHTML = !fill.active
+    ? 'Chiama le lettere, oppure <b>tocca una casella vuota</b> del tabellone per scrivere la soluzione.'
+    : hidden.length ? `Tocca una <b>casella vuota</b> del tabellone, poi la <b>lettera</b> qui sotto. Lettere inserite: <b>${filled} su ${hidden.length}</b>.`
+    : 'Tutte le lettere sono già scoperte: premi Verifica.';
+  $('answerCheck').disabled = !fill.active || fill.locked || filled < hidden.length;
+  $('answerErase').hidden = !fill.active; $('answerErase').disabled = fill.locked || !filled;
+  $('answerExit').hidden = !(fill.active && !fillAuto());
   box.hidden = false;
+  paintFill();
+}
+function fillLetter(L){
+  if (fill.locked) return;
+  if (fill.sel === null) fill.sel = nextEmpty(-1);
+  if (fill.sel === null) return;
+  fill.map[fill.sel] = L;
+  fill.sel = nextEmpty(fill.sel);
+  $('answerMsg').textContent = ''; Sound.soft();
+  render();
+}
+function eraseFill(){
+  if (fill.locked) return;
+  if (fill.sel !== null && fill.map[fill.sel]) delete fill.map[fill.sel];
+  else {
+    const prev = hiddenTiles().filter(i => fill.map[i] && (fill.sel === null || i < fill.sel)).pop() ?? hiddenTiles().filter(i => fill.map[i]).pop();
+    if (prev === undefined) return;
+    delete fill.map[prev]; fill.sel = prev;
+  }
+  render();
+}
+function selectTile(i){
+  if (!answerActive() || fill.locked || tileShown(i)) return false;
+  fill.active = true; fill.sel = i;
+  render(); return true;
 }
 const onlyLetters = t => norm(String(t || '')).replace(/[^A-Z]/g, '');
-function editDistance(a, b){
-  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
-  return d[a.length][b.length];
-}
 function checkAnswer(){
-  if (!S || !ANSWER_ACTS[S.phase] || busy || answerTimer) return;
-  const inputs = [...$('answerWords').querySelectorAll('input')];
-  const empty = inputs.find(i => !onlyLetters(i.value));
-  const msg = $('answerMsg');
-  if (empty){ msg.className = 'answer-msg ko'; msg.textContent = 'Completa tutte le parole mancanti.'; empty.focus(); return; }
-  const toks = boardTokens();
-  const said = onlyLetters(toks.map((t, n) => t.shown ? t.text : (inputs.find(i => +i.dataset.t === n) || {}).value || '').join(' '));
-  const right = onlyLetters(S.phrase);
+  if (!answerActive() || fill.locked) return;
+  const letters = [];
+  for (let i = 0; i < S.grid.length; i++){
+    const ch = S.grid[i];
+    if (!ch || !isLetter(ch)) continue;
+    const L = tileShown(i) ? norm(ch) : fill.map[i];
+    if (!L){ $('answerMsg').className = 'answer-msg ko'; $('answerMsg').textContent = 'Completa tutte le caselle vuote.'; fill.sel = i; fill.active = true; render(); return; }
+    letters.push(L);
+  }
   const [ok, ko] = ANSWER_ACTS[S.phase];
-  const dist = editDistance(said, right);
-  const tol = Math.max(1, Math.floor(right.length / 12));   // tollera un piccolo errore di battitura
-  if (dist <= tol){
-    msg.className = 'answer-msg ok';
-    msg.textContent = dist === 0 ? '✓ Esatta!' : '✓ Esatta (con un piccolo errore di battitura)';
+  const msg = $('answerMsg');
+  if (letters.join('') === onlyLetters(S.phrase)){
+    msg.className = 'answer-msg ok'; msg.textContent = '✓ Esatta!';
     act(ok);
   } else {
     msg.className = 'answer-msg ko';
     msg.textContent = ko === 'finalStop' ? '✗ Sbagliata: la busta è persa.' : '✗ Sbagliata! Il turno passa.';
     Sound.buzz();
-    inputs.forEach(i => i.disabled = true);
-    answerTimer = setTimeout(() => { answerTimer = null; if (S && ANSWER_ACTS[S.phase]) act(ko); }, 1400);
+    fill.locked = true; render();
+    setTimeout(() => { if (S && ANSWER_ACTS[S.phase]) act(ko); }, 1400);
   }
 }
 
@@ -2385,6 +2416,7 @@ function act(name, arg){
 }
 
 async function letterClick(L){
+  if (answerActive() && fill.active){ fillLetter(L); return; }
   if (IS_REMOTE && S && ['consonant','vowel','express','speedTurn'].includes(S.phase) && S.used.includes(L)){
     const txt = S.phase === 'express' ? `La ${L} è già stata chiamata: l'Express deraglia.` : `La ${L} è già stata chiamata. ${cur().name} perde il turno?`;
     if (!(await askConfirm('Lettera già chiamata', txt, 'Conferma'))) return;
@@ -2894,13 +2926,11 @@ $('lobbyLocal').onclick = () => openSetup();
 $('openWheel').onclick = () => openWheel();
 $('wheelClose').onclick = () => { if (!wheelBusy) closeWheel(); };
 $('answerCheck').onclick = () => checkAnswer();
-// Invio passa alla parola successiva; sull'ultima verifica la soluzione
-$('answerWords').addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-  e.preventDefault();
-  const inputs = [...$('answerWords').querySelectorAll('input')];
-  const next = inputs.find((i, n) => n > inputs.indexOf(e.target) && !i.value.trim());
-  if (next) next.focus(); else checkAnswer();
+$('answerErase').onclick = () => eraseFill();
+$('answerExit').onclick = () => { fill.active = false; fill.map = {}; fill.sel = null; render(); };
+$('board').addEventListener('click', e => {
+  const t = e.target.closest('.tile.letter'); if (!t) return;
+  selectTile(+t.dataset.i);
 });
 $('genreChips').addEventListener('change', saveGenreChips);
 $('genresAll').onclick = () => { $('genreChips').querySelectorAll('input').forEach(i => i.checked = true); saveGenreChips(); };
@@ -2981,6 +3011,8 @@ document.addEventListener('keydown', e => {
   if (anyModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.classList.contains('pcard')){ e.preventDefault(); document.activeElement.click(); return; }
+  if ((e.key === 'Backspace' || e.key === 'Delete') && answerActive() && fill.active){ e.preventDefault(); eraseFill(); return; }
+  if (e.key === 'Enter' && answerActive() && fill.active && !$('answerCheck').disabled){ e.preventDefault(); checkAnswer(); return; }
   const L = e.key.length === 1 ? norm(e.key) : '';
   if (/^[A-Z]$/.test(L)) letterClick(L);
 });
