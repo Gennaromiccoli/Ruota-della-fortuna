@@ -1,7 +1,7 @@
 # Tabellone della Ruota
 
 Tabellone digitale da affiancare alla ruota fisica (Clementoni) per giocare a casa.
-È un unico file: apri `index.html` nel browser (meglio su un TV o un portatile a schermo intero).
+Apri `index.html` nel browser (l'archivio delle frasi è in `frasi.js`, nella stessa cartella) (meglio su un TV o un portatile a schermo intero).
 
 ## Come si gioca
 1. **Nuova partita**: inserisci i concorrenti (quanti vuoi) e il numero di manche.
@@ -32,7 +32,7 @@ Il collegamento è diretto tra TV e telefono (WebRTC con PeerJS); il servizio pu
 - In più, sulla Fire TV imposta lo screensaver su "Mai".
 
 ## Frasi della serata
-In Nuova partita → **📝 Frasi della serata** si possono preparare tutte le frasi prima di iniziare (una riga per manche, `Titolo | Frase`, più tema e 3 frasi per il gioco finale). Ogni manche parte da sola con la sua frase. Il pulsante 🎲 le pesca da un archivio di oltre 800 frasi in 25 generi (proverbi, modi di dire, cucina, sport, storia, geografia, personaggi, scienza, arte e libri, cinema, musica, animali, natura, feste, vacanze, fiabe e miti, tecnologia…), senza ripetizioni tra una partita e l'altra. Si possono scegliere i generi da usare.
+In Nuova partita → **📝 Frasi della serata** si possono preparare tutte le frasi prima di iniziare (una riga per manche, `Titolo | Frase`, più tema e 3 frasi per il gioco finale). Ogni manche parte da sola con la sua frase. Il pulsante 🎲 le pesca da un archivio di oltre **4000 frasi in 49 generi** (proverbi, modi di dire, cucina, dolci, prodotti tipici, sport, campioni dello sport, storia, antica Roma, personaggi, frasi celebri, geografia, città, paesi e capitali, cinema, canzoni italiane, cartoni animati, scienza, spazio, giochi, feste, animali e molti altri), tutte di almeno due parole e senza ripetizioni tra una partita e l'altra. Si possono scegliere i generi da usare. L'archivio è nel file `frasi.js`.
 
 ## Ruota, giro finale e atmosfera
 - **Ruota digitale**: tocca il pulsante oppure trascinalo: più forte lo lanci, più giri fa. La lancetta rimbalza sui pioli e a volte la ruota si ferma sul filo.
