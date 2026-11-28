@@ -207,6 +207,7 @@ body.celebrate .bulb{animation-duration:.5s}
 .splash.k-express,.splash.k-busta-win{background:radial-gradient(circle, rgba(15,157,88,.3), transparent 65%)}
 .k-buzz .splash-big{color:#dff0ff;text-shadow:0 6px 0 #173a8f,0 0 60px rgba(90,160,255,.95)}
 .shake{animation:shake .55s}
+body.wheel-open:not(.remote) .wheel-panel .wheel-box.shake{transition:none}
 @keyframes shake{15%{transform:translateX(-14px)}30%{transform:translateX(12px)}45%{transform:translateX(-8px)}60%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 
 /* ---------- modal ---------- */
@@ -364,10 +365,11 @@ body.player header,body.player #players,body.player .stage,body.player #solution
 #openWheel{font-family:var(--display);font-size:clamp(18px,1.8vw,24px);letter-spacing:1.5px;padding:14px 10px;width:100%}
 .letters-panel #keyboard{margin-top:0}
 .letters-panel .key{width:clamp(36px,3.3vw,52px);height:clamp(42px,3.9vw,60px);font-size:clamp(18px,1.9vw,28px)}
-body:not(.remote) .wheel-panel{position:fixed;inset:0;z-index:46;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;
+body:not(.remote) .wheel-panel{position:fixed;inset:0;z-index:46;display:flex;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s linear .35s;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;
   background:radial-gradient(circle at 50% 45%, rgba(20,49,143,.75), rgba(2,6,25,.92) 70%);backdrop-filter:blur(5px);border:none;border-radius:0;box-shadow:none}
-body.wheel-open:not(.remote) .wheel-panel{display:flex;animation:wheelIn .35s ease-out}
-@keyframes wheelIn{from{opacity:0;transform:scale(.92)}}
+body.wheel-open:not(.remote) .wheel-panel{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s ease,visibility 0s}
+body:not(.remote) .wheel-panel .wheel-box{transform:scale(.94);transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+body.wheel-open:not(.remote) .wheel-panel .wheel-box{transform:none}
 body:not(.remote) .wheel-box{width:min(66vh,88vw);max-width:none}
 body:not(.remote) #manualGrid{max-width:min(560px,92vw)}
 .wheel-close{position:absolute;top:max(16px,env(safe-area-inset-top,0px));right:16px}
@@ -1859,7 +1861,14 @@ function playSplash(fx){
   void el.offsetWidth; el.classList.add('show');
   splashT = setTimeout(() => el.classList.remove('show'), dur);
 }
-function shake(){ if (IS_REMOTE) return; const st = document.querySelector('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); setTimeout(() => st.classList.remove('shake'), 600); }
+function shake(){
+  if (IS_REMOTE) return;
+  // se la ruota è aperta trema la ruota, altrimenti il tabellone (mai l'intera pagina: farebbe saltare la finestra della ruota)
+  const el = document.body.classList.contains('wheel-open') ? document.querySelector('.wheel-box') : $('boardWrap');
+  if (!el) return;
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  setTimeout(() => el.classList.remove('shake'), 600);
+}
 function celebrate(){
   if (IS_REMOTE) return;
   document.body.classList.add('celebrate'); setTimeout(() => document.body.classList.remove('celebrate'), 4000);
